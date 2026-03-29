@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gimik Pelancaran Puzzle</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #08111f;
+    }
+
+    body {
+      position: relative;
+    }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,0.08), transparent 30%),
+        linear-gradient(135deg, #0b1630, #08111f 45%, #11284b);
+      overflow: hidden;
+    }
+
+    .title {
+      position: absolute;
+      top: 3vh;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      color: #fff;
+      text-align: center;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.35);
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 54px);
+      letter-spacing: 1px;
+    }
+
+    .title p {
+      margin: 8px 0 0;
+      font-size: clamp(14px, 1.8vw, 24px);
+      opacity: 0.9;
+    }
+
+    .board {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      width: min(62vw, 760px);
+      aspect-ratio: 16 / 9;
+      border-radius: 28px;
+      background: rgba(255,255,255,0.08);
+      box-shadow:
+        0 20px 60px rgba(0,0,0,0.35),
+        inset 0 0 0 2px rgba(255,255,255,0.12);
+      backdrop-filter: blur(3px);
+      z-index: 1;
+    }
+
+    .sidebar {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: min(16vw, 220px);
+      min-width: 150px;
+      padding: 18px 14px 26px;
+      border-radius: 24px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.25);
+      backdrop-filter: blur(6px);
+      z-index: 4;
+    }
+
+    .sidebar.left {
+      left: 2.2vw;
+    }
+
+    .sidebar.right {
+      right: 2.2vw;
+    }
+
+    .sidebar h3 {
+      margin: 0 0 14px;
+      color: #fff;
+      font-size: clamp(16px, 1.5vw, 22px);
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .sidebar-note {
+      color: rgba(255,255,255,0.78);
+      font-size: clamp(12px, 1vw, 15px);
+      text-align: center;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .theme-card {
+      position: relative;
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 18px;
+      border: 1px dashed rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      text-align: center;
+      font-size: clamp(12px, 1vw, 15px);
+    }
+
+    .board::before {
+      content: "Seret puzzle dari ruang tepi ke slot tema yang sepadan";
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.75);
+      font-size: clamp(14px, 1.4vw, 20px);
+      letter-spacing: 0.5px;
+      text-align: center;
+      z-index: 1;
+    }
+
+    .slot {
+      position: absolute;
+      top: 50%;
+      width: 33.3333%;
+      height: 72%;
+      transform: translateY(-40%);
+      border: 3px dashed rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.06);
+      transition: all 0.25s ease;
+      overflow: hidden;
+    }
+
+    .slot::after {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(6, 12, 26, 0.72);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      font-size: clamp(12px, 1vw, 15px);
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    .slot.highlight {
+      border-color: rgba(255,255,255,0.55);
+      background: rgba(255,255,255,0.10);
+      box-shadow: 0 0 30px rgba(255,255,255,0.10);
+    }
+
+    .slot.placed {
+      border-color: rgba(255,255,255,0.0);
+      background: transparent;
+    }
+
+    .slot1 {
+      left: 0;
+      border-radius: 22px 10px 10px 22px;
+      clip-path: polygon(0 0, 84% 0, 84% 36%, 100% 44%, 84% 52%, 84% 100%, 0 100%);
+    }
+
+    .slot1::after {
+      content: "Tema 1";
+    }
+
+    .slot2 {
+      left: 33.3333%;
+      clip-path: polygon(0 0, 100% 0, 100% 36%, 84% 44%, 100% 52%, 100% 100%, 0 100%, 0 52%, 16% 44%, 0 36%);
+    }
+
+    .slot2::after {
+      content: "Tema 2";
+    }
+
+    .slot3 {
+      left: 66.6666%;
+      border-radius: 10px 22px 22px 10px;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 52%, 16% 44%, 0 36%);
+    }
+
+    .slot3::after {
+      content: "Tema 3";
+    }
+
+    .piece {
+      position: absolute;
+      width: min(14vw, 165px);
+      aspect-ratio: 0.74 / 1;
+      background-image: url('poster-pelancaran.jpg');
+      background-size: 300% 100%;
+      background-repeat: no-repeat;
+      box-shadow: 0 16px 30px rgba(0,0,0,0.35);
+      cursor: grab;
+      z-index: 10;
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .piece.dragging {
+      cursor: grabbing;
+      box-shadow: 0 24px 42px rgba(0,0,0,0.45);
+      transform: scale(1.02);
+      z-index: 20;
+    }
+
+    .piece.placed {
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+      transition: left 0.35s ease, top 0.35s ease, width 0.35s ease, height 0.35s ease, box-shadow 0.35s ease;
+      z-index: 2;
+    }
+
+    .piece1 {
+      left: 4.2vw;
+      top: 23vh;
+      background-position: 0% center;
+      clip-path: polygon(0 0, 84% 0, 84% 36%, 100% 44%, 84% 52%, 84% 100%, 0 100%);
+    }
+
+    .piece2 {
+      right: 4.2vw;
+      top: 28vh;
+      background-position: 50% center;
+      clip-path: polygon(0 0, 100% 0, 100% 36%, 84% 44%, 100% 52%, 100% 100%, 0 100%, 0 52%, 16% 44%, 0 36%);
+    }
+
+    .piece3 {
+      left: 4.2vw;
+      top: 54vh;
+      background-position: 100% center;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 52%, 16% 44%, 0 36%);
+    }
+
+    .tag {
+      position: absolute;
+      left: 50%;
+      bottom: -44px;
+      transform: translateX(-50%);
+      padding: 10px 16px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: clamp(12px, 1vw, 15px);
+      background: rgba(255,255,255,0.13);
+      border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+
+    .flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at center,
+      rgba(255,255,255,1) 0%,
+      rgba(255,255,255,0.98) 18%,
+      rgba(255,255,255,0.92) 38%,
+      rgba(255,255,255,0.75) 58%,
+      rgba(255,255,255,0.32) 78%,
+      rgba(255,255,255,0) 100%);
+  transition: opacity 2.5s ease;
+  z-index: 25;
+}
+
+.flash.show {
+  opacity: 1;
+}
+
+    .message {
+      position: absolute;
+      left: 50%;
+      bottom: 4vh;
+      transform: translateX(-50%);
+      z-index: 6;
+      padding: 14px 22px;
+      border-radius: 16px;
+      color: #ffffff;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(8px);
+      font-size: clamp(14px, 1.4vw, 20px);
+      text-align: center;
+      max-width: 88vw;
+    }
+
+    .video-wrap {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-wrap.show {
+      display: flex;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+    }
+
+    .tap-play {
+      position: absolute;
+      left: 50%;
+      bottom: 5vh;
+      transform: translateX(-50%);
+      z-index: 60;
+      padding: 14px 24px;
+      border-radius: 999px;
+      font-size: clamp(14px, 1.5vw, 20px);
+      border: none;
+      background: rgba(255,255,255,0.92);
+      color: #111;
+      display: none;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    @media (max-width: 900px) {
+      .board {
+        width: 64vw;
+      }
+
+      .sidebar {
+        width: 18vw;
+        min-width: 110px;
+        padding: 14px 10px 20px;
+      }
+
+      .piece {
+        width: min(16vw, 130px);
+      }
+
+      .piece1 { left: 3vw; top: 26vh; }
+      .piece2 { right: 3vw; top: 32vh; }
+      .piece3 { left: 3vw; top: 56vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="title">
+      <h1>Gimik Pelancaran</h1>
+      <p>Pilih kepingan di ruang tepi dan seret masuk ke slot yang sepadan dengan tema puzzle</p>
+    </div>
+
+   
+
+    <div class="board" id="board">
+      <div class="slot slot1" data-piece="piece1"></div>
+      <div class="slot slot2" data-piece="piece2"></div>
+      <div class="slot slot3" data-piece="piece3"></div>
+    </div>
+
+    <div class="piece piece1" id="piece1">
+      <div class="tag">Perasmi 1 • Tema 1</div>
+    </div>
+
+    <div class="piece piece2" id="piece2">
+      <div class="tag">Perasmi 2 • Tema 2</div>
+    </div>
+
+    <div class="piece piece3" id="piece3">
+      <div class="tag">Perasmi 3 • Tema 3</div>
+    </div>
+
+    <div class="flash" id="flash"></div>
+
+    <div class="message" id="message">
+      Seret setiap puzzle ke slot tema yang betul.
+    </div>
+
+    <div class="video-wrap" id="videoWrap">
+      <video id="launchVideo" playsinline webkit-playsinline controls>
+        <source src="video-pelancaran.mp4" type="video/mp4" />
+        Browser anda tidak menyokong video.
+      </video>
+      <button class="tap-play" id="tapPlayBtn">Tekan untuk mainkan video</button>
+    </div>
+  </div>
+
+  <script>
+    const pieces = document.querySelectorAll('.piece');
+    const slots = document.querySelectorAll('.slot');
+    const board = document.getElementById('board');
+    const flash = document.getElementById('flash');
+    const videoWrap = document.getElementById('videoWrap');
+    const launchVideo = document.getElementById('launchVideo');
+    const tapPlayBtn = document.getElementById('tapPlayBtn');
+    const message = document.getElementById('message');
+
+    let completedCount = 0;
+    let activePiece = null;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function rectsOverlap(a, b) {
+      return !(
+        a.right < b.left ||
+        a.left > b.right ||
+        a.bottom < b.top ||
+        a.top > b.bottom
+      );
+    }
+
+    function getBestSlot(piece) {
+      const pieceRect = piece.getBoundingClientRect();
+      const expectedSlot = [...slots].find(slot => slot.dataset.piece === piece.id);
+      if (!expectedSlot) return null;
+      const slotRect = expectedSlot.getBoundingClientRect();
+
+      const pieceCenterX = pieceRect.left + pieceRect.width / 2;
+      const pieceCenterY = pieceRect.top + pieceRect.height / 2;
+      const slotCenterX = slotRect.left + slotRect.width / 2;
+      const slotCenterY = slotRect.top + slotRect.height / 2;
+
+      const distance = Math.hypot(pieceCenterX - slotCenterX, pieceCenterY - slotCenterY);
+      const overlap = rectsOverlap(pieceRect, slotRect);
+      const threshold = Math.min(window.innerWidth, window.innerHeight) * 0.18;
+
+      if (overlap || distance < threshold) {
+        return expectedSlot;
+      }
+      return null;
+    }
+
+    function snapToSlot(piece, slot) {
+      const stage = document.getElementById('stage');
+      const stageRect = stage.getBoundingClientRect();
+      const slotRect = slot.getBoundingClientRect();
+
+      piece.classList.remove('dragging');
+      piece.classList.add('placed');
+
+      piece.style.left = (slotRect.left - stageRect.left) + 'px';
+      piece.style.top = (slotRect.top - stageRect.top) + 'px';
+      piece.style.width = slotRect.width + 'px';
+      piece.style.height = slotRect.height + 'px';
+      piece.style.pointerEvents = 'none';
+      piece.dataset.placed = 'true';
+
+      slot.classList.add('placed');
+      slot.classList.remove('highlight');
+      completedCount++;
+
+      if (completedCount === 1) {
+        message.textContent = 'Satu tema telah dipadankan dengan betul. Tinggal 2 lagi.';
+      } else if (completedCount === 2) {
+        message.textContent = 'Dua tema telah lengkap. Lengkapkan satu lagi';
+      } else if (completedCount === 3) {
+        message.textContent = 'Tahniah! Poseter telah lengkap. Bersedia untuk pelancaran...';
+        setTimeout(startLaunchSequence, 700);
+      }
+    }
+
+    function returnToOrigin(piece) {
+      piece.classList.remove('dragging');
+      piece.style.left = piece.dataset.originLeft;
+      piece.style.top = piece.dataset.originTop;
+    }
+
+    function clearHighlights() {
+      slots.forEach(slot => slot.classList.remove('highlight'));
+    }
+
+    function startDrag(e) {
+      const piece = e.currentTarget;
+      if (piece.dataset.placed === 'true') return;
+
+      activePiece = piece;
+      piece.classList.add('dragging');
+
+      const rect = piece.getBoundingClientRect();
+      const pointX = e.clientX;
+      const pointY = e.clientY;
+
+      offsetX = pointX - rect.left;
+      offsetY = pointY - rect.top;
+
+      piece.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+
+    function onDrag(e) {
+      if (!activePiece) return;
+
+      const stageRect = document.getElementById('stage').getBoundingClientRect();
+      const newLeft = clamp(e.clientX - stageRect.left - offsetX, 0, stageRect.width - activePiece.offsetWidth);
+      const newTop = clamp(e.clientY - stageRect.top - offsetY, 0, stageRect.height - activePiece.offsetHeight);
+
+      activePiece.style.left = newLeft + 'px';
+      activePiece.style.top = newTop + 'px';
+
+      clearHighlights();
+      const targetSlot = getBestSlot(activePiece);
+      if (targetSlot) targetSlot.classList.add('highlight');
+    }
+
+    function endDrag(e) {
+      if (!activePiece) return;
+
+      const piece = activePiece;
+      const targetSlot = getBestSlot(piece);
+      clearHighlights();
+
+      if (targetSlot) {
+        snapToSlot(piece, targetSlot);
+      } else {
+        returnToOrigin(piece);
+      }
+
+      piece.classList.remove('dragging');
+      activePiece = null;
+      e.preventDefault();
+    }
+
+    function startLaunchSequence() {
+  flash.classList.add('show');
+
+  setTimeout(() => {
+    flash.style.opacity = '1';
+  }, 50);
+
+  setTimeout(() => {
+    videoWrap.classList.add('show');
+    playLaunchVideo();
+  }, 1800);
+}
+
+    function playLaunchVideo() {
+      launchVideo.currentTime = 0;
+      const playPromise = launchVideo.play();
+
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            tapPlayBtn.style.display = 'none';
+          })
+          .catch(() => {
+            tapPlayBtn.style.display = 'block';
+          });
+      }
+    }
+
+    tapPlayBtn.addEventListener('click', () => {
+      launchVideo.play();
+      tapPlayBtn.style.display = 'none';
+    });
+
+    function saveOrigins() {
+      pieces.forEach(piece => {
+        piece.dataset.originLeft = piece.style.left || getComputedStyle(piece).left;
+        piece.dataset.originTop = piece.style.top || getComputedStyle(piece).top;
+      });
+    }
+
+    pieces.forEach(piece => {
+      piece.addEventListener('pointerdown', startDrag);
+      piece.addEventListener('pointermove', onDrag);
+      piece.addEventListener('pointerup', endDrag);
+      piece.addEventListener('pointercancel', endDrag);
+    });
+
+    window.addEventListener('load', saveOrigins);
+    window.addEventListener('resize', () => {
+      if (completedCount === 0) saveOrigins();
+    });
+  </script>
+</body>
+</html>
